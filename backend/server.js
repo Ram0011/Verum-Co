@@ -3,6 +3,7 @@ const app = express();
 require("dotenv").config();
 const cors = require("cors");
 const connectDB = require("./config/db");
+const { connectRedis } = require("./config/redis");
 const errorHandler = require("./middleware/error.middleware");
 const authRoutes = require("./modules/auth/routes/auth.routes");
 const productRoute = require("./modules/product/routes/product.routes");
@@ -16,9 +17,6 @@ const sellerProductRoutes = require("./modules/product/routes/sellerProduct.rout
 // Middlewares
 app.use(express.json());
 app.use(cors({ origin: "http://localhost:5173", credentials: true }));
-
-//Connect DB
-connectDB();
 
 //Routes
 app.use("/api/auth", authRoutes);
@@ -40,6 +38,20 @@ app.use(errorHandler);
 
 // Server start
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-    console.log(`Server started on port ${PORT}`);
-});
+
+async function startServer() {
+    try {
+        await connectDB();
+        // Connect Redis
+        await connectRedis();
+        // Start server
+        app.listen(PORT, () => {
+            console.log(`Server started on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error("Server startup failed:", error);
+        process.exit(1);
+    }
+}
+
+startServer();
