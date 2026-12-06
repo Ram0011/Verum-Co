@@ -6,6 +6,6 @@ exports.getMe = async (req, res, next) => {
         const response = await userService.getMe(req.user.id);
         res.status(200).json(response);
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };

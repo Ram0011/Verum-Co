@@ -191,6 +191,11 @@ p {
     contain-intrinsic-size: auto 420px;
 }
 
+/* Staggered entrance for real content cards (set animation-delay inline). */
+.verum-card-in {
+    animation: verum-card-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes verum-shimmer-sweep {
     0% {
         transform: translateX(-100%);
@@ -534,6 +539,7 @@ p {
     .verum-shimmer::after,
     .verum-shimmer,
     .verum-skeleton-card,
+    .verum-card-in,
     .verum-spinner-arc,
     .verum-dots > span,
     .verum-fade-in,

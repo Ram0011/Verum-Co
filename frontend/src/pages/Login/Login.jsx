@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { loginUser } from "@/api/auth.api";
+import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -36,7 +37,8 @@ const Login = () => {
 
         try {
             const data = await loginUser(formData);
-            // console.log("DATA --------> ", data.user.role);
+
+            // console.log("DATA --------> ", data);
             login(data.user, data.token);
             // AuthContext.login() no longer navigates — route by role here.
             // An unconditional navigate("/") would override the admin flow.
@@ -47,8 +49,10 @@ const Login = () => {
             } else {
                 navigate("/", { replace: true });
             }
-        } catch {
-            setShowError(true);
+        } catch (err) {
+            const backendMessage = err.response?.data?.message;
+            setShowError(backendMessage);
+            toast.error(backendMessage || "Internal Server Error");
             setIsSubmitting(false);
         }
     };
@@ -363,7 +367,7 @@ const Login = () => {
                             />
                         </div>
 
-                        <AnimatePresence>
+                        {/* <AnimatePresence>
                             {showError && (
                                 <motion.div
                                     initial={{ opacity: 0, height: 0 }}
@@ -390,7 +394,7 @@ const Login = () => {
                                     </span>
                                 </motion.div>
                             )}
-                        </AnimatePresence>
+                        </AnimatePresence> */}
 
                         <motion.button
                             type="submit"

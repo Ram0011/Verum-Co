@@ -1,3 +1,4 @@
+const AppError = require("../../../utils/AppError");
 const productService = require("../service/product.service");
 
 function sellerIdOf(user) {
@@ -44,14 +45,16 @@ exports.getProductsById = async (req, res) => {
 
 exports.getSellerProducts = async (req, res, next) => {
     try {
-        const products = await productService.getSellerProducts(sellerIdOf(req.user));
+        const products = await productService.getSellerProducts(
+            sellerIdOf(req.user),
+        );
 
         res.status(200).json({
             success: true,
             products,
         });
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };
 
@@ -67,7 +70,7 @@ exports.getSellerProductById = async (req, res, next) => {
             product,
         });
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };
 
@@ -100,6 +103,6 @@ exports.deleteProduct = async (req, res, next) => {
             message: "Product deleted",
         });
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };

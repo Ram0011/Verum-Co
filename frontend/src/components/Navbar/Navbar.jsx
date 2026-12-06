@@ -1,23 +1,61 @@
-import { Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+    ChevronDown,
+    Heart,
+    LogOut,
+    Menu,
+    Package,
+    Search,
+    ShoppingBag,
+    User,
+    X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useWishlistContext } from "@/context/WishlistContext";
 
+const getInitials = (user) => {
+    const name = user?.name?.trim();
+    const email = user?.email?.trim();
+
+    if (name) {
+        const parts = name.split(/\s+/);
+
+        if (parts.length > 1) {
+            return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+        }
+
+        return name.slice(0, 2).toUpperCase();
+    }
+
+    return email ? email.slice(0, 2).toUpperCase() : "U";
+};
+
 const Navbar = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
     const { isAuthenticated, user, logout } = useAuth();
+    const userRole = user?.role;
 
     const [mobileOpen, setMobileOpen] = useState(false);
+    // Stores the pathname on which the profile menu was opened.
+    // When the route changes, the menu closes automatically without an effect.
+    const [profileOpenPath, setProfileOpenPath] = useState(null);
     const [search, setSearch] = useState("");
+
+    const profileRef = useRef(null);
+
+    const profileOpen = profileOpenPath === location.pathname;
 
     const { cart, refetchCart } = useCart();
 
     const { wishlist, refetchWishlist } = useWishlistContext();
+
+    const profileName = user?.name || user?.email?.split("@")[0] || "Account";
+    const profileInitials = getInitials(user);
 
     /*
      * Refresh cart/wishlist when the user navigates.
@@ -32,6 +70,34 @@ const Navbar = () => {
         refetchCart?.();
         refetchWishlist?.();
     }, [isAuthenticated, location.pathname, refetchCart, refetchWishlist]);
+
+    // Close the profile menu on outside click / Escape.
+    useEffect(() => {
+        if (!profileOpen) return;
+
+        const handlePointerDown = (event) => {
+            if (
+                profileRef.current &&
+                !profileRef.current.contains(event.target)
+            ) {
+                setProfileOpenPath(null);
+            }
+        };
+
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                setProfileOpenPath(null);
+            }
+        };
+
+        document.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [profileOpen]);
 
     const cartCount =
         cart?.items?.reduce(
@@ -61,6 +127,7 @@ const Navbar = () => {
     const handleLogout = () => {
         logout();
 
+        setProfileOpenPath(null);
         setMobileOpen(false);
 
         navigate("/");
@@ -163,18 +230,115 @@ const Navbar = () => {
 
                         {/* Account */}
                         {isAuthenticated ? (
-                            <div className="flex items-center gap-4">
-                                <NavLink to="/orders" className={navLinkClass}>
-                                    Orders
-                                </NavLink>
-
+                            <div className="relative" ref={profileRef}>
                                 <button
                                     type="button"
-                                    onClick={handleLogout}
-                                    className="text-sm font-medium text-[#45413b] transition hover:text-[#a64b43]"
+                                    onClick={() =>
+                                        setProfileOpenPath(
+                                            profileOpen
+                                                ? null
+                                                : location.pathname,
+                                        )
+                                    }
+                                    aria-haspopup="menu"
+                                    aria-expanded={profileOpen}
+                                    aria-label="Open profile menu"
+                                    className="flex items-center gap-2.5 border border-[#d9d2c7] py-1.5 pl-1.5 pr-3 transition-colors hover:border-[#c99a3d] rounded-xl"
                                 >
-                                    Logout
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#11151f] font-serif text-[11px] font-semibold tracking-wide text-[#f7f3ec]">
+                                        {profileInitials}
+                                    </span>
+
+                                    <span className="hidden max-w-28 truncate text-sm font-medium text-[#11151f] xl:block">
+                                        {profileName}
+                                    </span>
+
+                                    <ChevronDown
+                                        className={`h-3.5 w-3.5 text-[#8b857c] transition-transform duration-200 ${
+                                            profileOpen ? "rotate-180" : ""
+                                        }`}
+                                    />
                                 </button>
+
+                                {profileOpen && (
+                                    <div
+                                        role="menu"
+                                        aria-label="Profile menu"
+                                        className="absolute right-0 top-[calc(100%+0.75rem)] w-64 border border-[#ded8ce] bg-[#f7f3ec] shadow-[0_24px_50px_-24px_rgba(17,21,31,0.45)]"
+                                    >
+                                        <div className="border-b border-[#e6e0d6] px-4 py-4">
+                                            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#8b857c]">
+                                                Signed in as
+                                            </p>
+
+                                            <p className="mt-1.5 truncate text-sm font-semibold text-[#11151f]">
+                                                {profileName}
+                                            </p>
+
+                                            {user?.email && (
+                                                <p className="mt-0.5 truncate text-xs text-[#8b857c]">
+                                                    {user.email}
+                                                </p>
+                                            )}
+
+                                            {user?.role && (
+                                                <span className="mt-2.5 inline-block bg-[#eee8de] px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#6d675e]">
+                                                    {user.role}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <div className="p-2">
+                                            {userRole === "seller" ? (
+                                                <Link
+                                                    to="/seller"
+                                                    role="menuitem"
+                                                    onClick={() =>
+                                                        setProfileOpenPath(null)
+                                                    }
+                                                    className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-[#45413b] transition-colors hover:bg-[#eee8de] hover:text-[#11151f]"
+                                                >
+                                                    <Package className="h-4 w-4" />
+                                                    Dashboard
+                                                </Link>
+                                            ) : userRole === "admin" ? (
+                                                <Link
+                                                    to="/admin"
+                                                    role="menuitem"
+                                                    onClick={() =>
+                                                        setProfileOpenPath(null)
+                                                    }
+                                                    className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-[#45413b] transition-colors hover:bg-[#eee8de] hover:text-[#11151f]"
+                                                >
+                                                    <Package className="h-4 w-4" />
+                                                    Dashboard
+                                                </Link>
+                                            ) : (
+                                                <Link
+                                                    to="/orders"
+                                                    role="menuitem"
+                                                    onClick={() =>
+                                                        setProfileOpenPath(null)
+                                                    }
+                                                    className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-[#45413b] transition-colors hover:bg-[#eee8de] hover:text-[#11151f]"
+                                                >
+                                                    <Package className="h-4 w-4" />
+                                                    My Orders
+                                                </Link>
+                                            )}
+
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                onClick={handleLogout}
+                                                className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-medium text-[#a64b43] transition-colors hover:bg-[#f3e3df]"
+                                            >
+                                                <LogOut className="h-4 w-4" />
+                                                Logout
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         ) : (
                             <NavLink to="/login" className={navLinkClass}>
@@ -298,6 +462,24 @@ const Navbar = () => {
 
                             {isAuthenticated ? (
                                 <>
+                                    <div className="flex items-center gap-3 border-b border-[#ded8ce] py-4">
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#11151f] font-serif text-xs font-semibold tracking-wide text-[#f7f3ec]">
+                                            {profileInitials}
+                                        </span>
+
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-medium text-[#11151f]">
+                                                {profileName}
+                                            </p>
+
+                                            {user?.email && (
+                                                <p className="truncate text-xs text-[#8b857c]">
+                                                    {user.email}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
                                     <NavLink
                                         to="/orders"
                                         onClick={() => setMobileOpen(false)}
@@ -309,27 +491,16 @@ const Navbar = () => {
                                             }`
                                         }
                                     >
-                                        <User className="h-4 w-4" />
+                                        <Package className="h-4 w-4" />
                                         Orders
                                     </NavLink>
-
-                                    <div className="border-b border-[#ded8ce] py-4">
-                                        <p className="text-[10px] uppercase tracking-[0.16em] text-[#8b857c]">
-                                            Signed in as
-                                        </p>
-
-                                        <p className="mt-1 truncate text-sm font-medium text-[#11151f]">
-                                            {user?.name ||
-                                                user?.email ||
-                                                "Account"}
-                                        </p>
-                                    </div>
 
                                     <button
                                         type="button"
                                         onClick={handleLogout}
-                                        className="py-4 text-left text-sm font-medium text-[#a64b43]"
+                                        className="flex items-center gap-3 py-4 text-left text-sm font-medium text-[#a64b43]"
                                     >
+                                        <LogOut className="h-4 w-4" />
                                         Logout
                                     </button>
                                 </>

@@ -8,6 +8,7 @@ import { useWishlistContext } from "@/context/WishlistContext";
 import { addToCart } from "@/api/cart.api";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { Spinner } from "@/components/loading";
+import { useAuth } from "@/context/AuthContext";
 
 const ProductCard = ({
     _id,
@@ -21,23 +22,38 @@ const ProductCard = ({
 }) => {
     const navigate = useNavigate();
 
+    const { user, isAuthenticated } = useAuth();
+    const userRole = user?.role;
+
     const [isInWishlist, setIsInWishlist] = useState(false);
     const [addingToCart, setAddingToCart] = useState(false);
 
-    const { isInWishlist: checkInWishlist, toggleWishlist } = useWishlistContext();
+    const { isInWishlist: checkInWishlist, toggleWishlist } =
+        useWishlistContext();
     const { refetchCart } = useCart();
+
+    // Guests do not have a server wishlist, so skip the request entirely.
+    const wishlisted = isAuthenticated && isInWishlist;
 
     // Check if product is in wishlist on mount
     useEffect(() => {
+        if (!isAuthenticated) return;
+
         const checkWishlist = async () => {
             const inWishlist = await checkInWishlist(_id);
             setIsInWishlist(inWishlist);
         };
         checkWishlist();
-    }, [_id, checkInWishlist]);
+    }, [_id, checkInWishlist, isAuthenticated]);
 
     const handleToggleWishlist = async (e) => {
         e.stopPropagation();
+
+        if (!isAuthenticated) {
+            toast.error("Please login to manage your wishlist");
+            navigate("/login");
+            return;
+        }
 
         try {
             const newState = await toggleWishlist(_id);
@@ -58,6 +74,12 @@ const ProductCard = ({
 
     const handleAddToCart = async (e) => {
         e.stopPropagation();
+
+        if (!isAuthenticated) {
+            toast.error("Please login to add items to your cart");
+            navigate("/login");
+            return;
+        }
 
         try {
             setAddingToCart(true);
@@ -95,16 +117,14 @@ const ProductCard = ({
                 <button
                     type="button"
                     aria-label={
-                        isInWishlist
-                            ? "Remove from wishlist"
-                            : "Add to wishlist"
+                        wishlisted ? "Remove from wishlist" : "Add to wishlist"
                     }
                     onClick={handleToggleWishlist}
                     className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center border border-[#d4ccbf] bg-[#f7f3ec]/90 text-[#11151f] backdrop-blur transition-all duration-300 hover:border-[#c99a3d]"
                 >
                     <Heart
                         className={`h-4 w-4 transition-colors ${
-                            isInWishlist
+                            wishlisted
                                 ? "fill-[#c99a3d] text-[#c99a3d]"
                                 : "text-[#45413b]"
                         }`}
@@ -170,13 +190,23 @@ const ProductCard = ({
                 {/* Add to cart */}
                 <button
                     type="button"
-                    disabled={addingToCart}
+                    disabled={
+                        addingToCart ||
+                        userRole == "seller" ||
+                        userRole == "admin"
+                    }
                     onClick={handleAddToCart}
                     className="mt-5 flex h-11 w-full items-center justify-center gap-2 border border-[#11151f] bg-[#11151f] text-xs font-semibold uppercase tracking-[0.14em] text-white transition-all duration-300 hover:bg-[#c99a3d] hover:border-[#c99a3d] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                    {addingToCart ? (
+                    {userRole == "seller" || userRole == "admin" ? (
+                        `${userRole} Cannot Buy`
+                    ) : addingToCart ? (
                         <>
-                            <Spinner size={15} data-tone="on-dark" className="text-white" />
+                            <Spinner
+                                size={15}
+                                data-tone="on-dark"
+                                className="text-white"
+                            />
                             Adding...
                         </>
                     ) : (

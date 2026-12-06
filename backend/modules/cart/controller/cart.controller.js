@@ -1,3 +1,4 @@
+const AppError = require("../../../utils/AppError");
 const cartService = require("../service/cart.service");
 
 exports.addToCart = async (req, res, next) => {
@@ -9,7 +10,7 @@ exports.addToCart = async (req, res, next) => {
         );
         res.status(201).json(cart);
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };
 
@@ -18,7 +19,7 @@ exports.getCart = async (req, res, next) => {
         const cart = await cartService.getCart(req.user.id);
         res.status(200).json(cart);
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };
 
@@ -30,7 +31,7 @@ exports.removeFromCart = async (req, res, next) => {
         );
         res.status(200).json(cart);
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };
 
@@ -44,6 +45,6 @@ exports.updateCartQuantity = async (req, res, next) => {
 
         res.status(200).json(cart);
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };

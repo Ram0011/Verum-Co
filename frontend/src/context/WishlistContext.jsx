@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import { useAuth } from "@/context/AuthContext";
 import {
     getWishlist,
     addToWishlist,
@@ -9,6 +10,7 @@ import {
 const WishlistContext = createContext();
 
 export const WishlistProvider = ({ children }) => {
+    const { isAuthenticated } = useAuth();
     // State for storing the wishlist data (products array)
     const [wishlist, setWishlist] = useState(null);
     // Loading state - true while fetching/updating wishlist
@@ -25,9 +27,17 @@ export const WishlistProvider = ({ children }) => {
         wishlistRef.current = wishlist;
     }, [wishlist]);
 
-    // Memoized function to fetch wishlist from the API
-    // useCallback with empty deps means this function reference never changes
+    // Memoized function to fetch wishlist from the API.
+    // Re-created when auth changes so guests never trigger a request.
     const fetchWishlist = useCallback(async () => {
+        // Guests have no server wishlist — skip the request and clear stale data.
+        if (!isAuthenticated) {
+            setWishlist(null);
+            setError(null);
+            setLoading(false);
+            return;
+        }
+
         try {
             setLoading(true);
             const data = await getWishlist();
@@ -38,10 +48,9 @@ export const WishlistProvider = ({ children }) => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [isAuthenticated]);
 
-    // Fetch wishlist on component mount (when provider initializes)
-    // Runs once because fetchWishlist reference is stable
+    // Fetch on mount and whenever the user logs in/out.
     useEffect(() => {
         fetchWishlist();
     }, [fetchWishlist]);
@@ -50,6 +59,8 @@ export const WishlistProvider = ({ children }) => {
     // Uses wishlistRef to avoid stale closure - reads latest state without re-creating callback
     const isInWishlist = useCallback(
         async (productId) => {
+            if (!isAuthenticated) return false;
+
             try {
                 // Use cached ref value, or fetch fresh from API if ref is null
                 const data = wishlistRef.current || (await getWishlist());
@@ -63,12 +74,16 @@ export const WishlistProvider = ({ children }) => {
                 return false;
             }
         },
-        [], // Empty deps - uses wishlistRef instead of wishlist state
+        [isAuthenticated],
     );
 
     // Toggle wishlist status for a product (add if not present, remove if present)
     const toggleWishlist = useCallback(
         async (productId) => {
+            if (!isAuthenticated) {
+                throw new Error("Please login to manage your wishlist");
+            }
+
             try {
                 setLoading(true);
 
@@ -94,7 +109,7 @@ export const WishlistProvider = ({ children }) => {
                 setLoading(false);
             }
         },
-        [fetchWishlist, isInWishlist], // Dependencies needed for useCallback
+        [isAuthenticated, fetchWishlist, isInWishlist], // Dependencies needed for useCallback
     );
 
     // Provide wishlist state and methods to all child components

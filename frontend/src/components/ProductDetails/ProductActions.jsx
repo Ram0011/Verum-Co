@@ -2,10 +2,13 @@ import { ArrowRight, ShoppingBag, Zap } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ButtonLoader } from "@/components/loading";
+import { useAuth } from "@/context/AuthContext";
 
 const ProductActions = ({ onAddToCart, stock }) => {
     const navigate = useNavigate();
     const [busy, setBusy] = useState(null); // 'cart' | 'buy' | null
+    const { user } = useAuth();
+    const userRole = user?.role;
 
     const handleAdd = async () => {
         if (busy) return;
@@ -37,11 +40,18 @@ const ProductActions = ({ onAddToCart, stock }) => {
         <div className="mt-8 space-y-3">
             <button
                 type="button"
-                disabled={disabled || busy !== null}
+                disabled={
+                    disabled ||
+                    busy !== null ||
+                    userRole == "seller" ||
+                    userRole == "admin"
+                }
                 onClick={handleAdd}
                 className="group flex h-13 w-full items-center justify-center gap-3 bg-[#11151f] px-6 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-all duration-300 hover:bg-[#c99a3d] disabled:cursor-not-allowed disabled:opacity-60"
             >
-                {busy === "cart" ? (
+                {userRole == "seller" || userRole == "admin" ? (
+                    `${userRole} Cannot Add`
+                ) : busy === "cart" ? (
                     <ButtonLoader label="Adding..." />
                 ) : (
                     <>
@@ -56,11 +66,18 @@ const ProductActions = ({ onAddToCart, stock }) => {
 
             <button
                 type="button"
-                disabled={disabled || busy !== null}
+                disabled={
+                    disabled ||
+                    busy !== null ||
+                    userRole == "seller" ||
+                    userRole == "admin"
+                }
                 onClick={handleBuyNow}
                 className="flex h-13 w-full items-center justify-center gap-3 border border-[#11151f] px-6 text-xs font-semibold uppercase tracking-[0.16em] text-[#11151f] transition-all duration-300 hover:border-[#c99a3d] hover:text-[#c99a3d] disabled:cursor-not-allowed disabled:opacity-60"
             >
-                {busy === "buy" ? (
+                {userRole == "seller" || userRole == "admin" ? (
+                    `${userRole} Cannot Buy`
+                ) : busy === "buy" ? (
                     <ButtonLoader label="Processing..." />
                 ) : (
                     <>

@@ -1,3 +1,4 @@
+const AppError = require("../../../utils/AppError");
 const orderService = require("../service/order.service");
 
 exports.createOrder = async (req, res, next) => {
@@ -8,7 +9,7 @@ exports.createOrder = async (req, res, next) => {
         );
         res.status(201).json(order);
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };
 
@@ -17,6 +18,6 @@ exports.getMyOrders = async (req, res, next) => {
         const orders = await orderService.getMyOrders(req.user.id);
         res.json(orders);
     } catch (error) {
-        next(error);
+        throw new AppError(error.message, 500);
     }
 };
